@@ -14,14 +14,14 @@
     "dist": "electron-builder --win --publish never"
   },
   "dependencies": {
-    "better-sqlite3": "^11.7.0",
+    "better-sqlite3": "^13.2.0",
     "d3": "^7.9.0",
     "d3-sankey": "^0.12.3",
     "electron-updater": "^6.3.9"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.astra.finance",
