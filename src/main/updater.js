@@ -1,9 +1,21 @@
 // Mise à jour automatique via GitHub Releases (electron-updater)
-const { app, dialog } = require("electron");
+const { app, dialog, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 
 let win = null;
 let manual = false;
+
+// Adresse de la page des releases, déduite du champ "repository" de package.json
+function releasesUrl() {
+  try {
+    const r = require("../../package.json").repository;
+    const url = (typeof r === "string" ? r : r && r.url) || "";
+    const m = url.match(/github\.com[/:]([^/]+\/[^/.]+)/);
+    return m ? `https://github.com/${m[1]}/releases/latest` : null;
+  } catch {
+    return null;
+  }
+}
 
 function send(state) {
   if (win && !win.isDestroyed()) win.webContents.send("updater:status", state);
@@ -17,6 +29,23 @@ function init(browserWindow) {
   autoUpdater.on("update-available", async (info) => {
     manual = false;
     if (!win.isVisible()) win.show(); // l'appli peut tourner en arrière-plan
+
+    // macOS : l'installation automatique exige une application signée (compte Apple Developer).
+    // On renvoie donc vers la page de téléchargement de la release.
+    if (process.platform === "darwin") {
+      const url = releasesUrl();
+      const { response } = await dialog.showMessageBox(win, {
+        type: "info",
+        title: "Mise à jour disponible",
+        message: `Astra ${info.version} est disponible`,
+        detail: `Vous utilisez la version ${app.getVersion()}.`,
+        buttons: ["Ouvrir la page de téléchargement", "Plus tard"],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (response === 0 && url) shell.openExternal(url);
+      return;
+    }
     const { response } = await dialog.showMessageBox(win, {
       type: "info",
       title: "Mise à jour disponible",

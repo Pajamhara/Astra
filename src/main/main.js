@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, Tray, nativeTheme } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, Menu, Tray, nativeImage, nativeTheme } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -177,7 +177,8 @@ let updateTimer = null;
 function createTray() {
   const file = iconFile();
   if (!fs.existsSync(file)) return;
-  tray = new Tray(file);
+  // Windows lit directement l'.ico multi-tailles ; macOS/Linux ont besoin d'une petite image
+  tray = new Tray(process.platform === "win32" ? file : nativeImage.createFromPath(file).resize({ width: 18, height: 18 }));
   tray.setToolTip(`Astra v${app.getVersion()}`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -209,9 +210,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   createWindow();
   createTray();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  app.on("activate", showWindow); // clic sur l'icône du Dock (macOS)
 });
 
 app.on("window-all-closed", () => {

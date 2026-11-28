@@ -8,7 +8,8 @@ const DEFAULTS = {
   windowWidth: 1280,
   windowHeight: 800,
   initialBalance: 0,
-  closeToTray: true,
+  // Sous Linux (GNOME notamment) la zone de notification peut être absente : désactivé par défaut
+  closeToTray: process.platform !== "linux",
   trayHintShown: false,
 };
 
