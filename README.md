@@ -21,7 +21,7 @@ Même famille visuelle que Constellation (fond très sombre teinté, une seule c
 Prérequis : [Node.js 20+](https://nodejs.org).
 
 ```bash
-git clone https://github.com/TON_PSEUDO/astra.git
+git clone https://github.com/Pajamhara/astra.git
 cd astra
 npm install
 npm start
@@ -42,11 +42,34 @@ Exemple de `config.json` :
 { "theme": "dark", "currency": "EUR", "windowWidth": 1280, "windowHeight": 800, "initialBalance": 0, "closeToTray": true }
 ```
 
-## Construire l'installeur `.exe`
+## Construire les installeurs en local
 
 ```bash
-npm run dist     # génère dist/Astra Setup x.y.z.exe
+npm run dist     # Windows : génère dist/Astra-x.y.z-win-x64.exe
 ```
+
+Les autres plateformes se construisent sur leur propre système (voir ci-dessous) ; le plus simple est de laisser GitHub le faire à la publication d'une release.
+
+## Fichiers générés à chaque release
+
+Le workflow construit Windows, macOS et Linux en parallèle (environ 10 à 15 minutes) :
+
+| Système | Fichiers |
+|---|---|
+| Windows | `.exe` (installeur NSIS : x64, x86/ia32, arm64) et `.msi` (x64, x86) |
+| macOS | `.dmg` et `.zip` (Intel x64 et Apple Silicon arm64) |
+| Linux | `.AppImage`, `.deb`, `.rpm` et `.tar.gz` (x64 et arm64) |
+
+Fichiers annexes, à ne pas supprimer :
+
+- `*.blockmap` : carte des blocs de chaque installeur, qui permet des mises à jour **différentielles** (seules les parties modifiées sont téléchargées).
+- `latest.yml`, `latest-mac.yml`, `latest-linux.yml` : indiquent aux applications installées quelle est la dernière version.
+
+Notes :
+
+- **macOS** : l'application n'est pas signée (il faudrait un compte Apple Developer payant). Au premier lancement : clic droit, Ouvrir ; si macOS affiche « endommagée », exécuter `xattr -cr /Applications/Astra.app`. Les mises à jour automatiques n'y sont pas possibles : Astra ouvre alors la page de téléchargement de la release.
+- **Windows** : les `.msi` ne gèrent pas les mises à jour automatiques (utiliser le `.exe` pour cela). L'exécutable n'est pas signé : SmartScreen peut afficher un avertissement.
+- **Linux** : la fermeture en arrière-plan est désactivée par défaut (la zone de notification n'existe pas sur tous les bureaux) ; elle s'active depuis le menu de l'icône.
 
 ## Publier une version (et activer les mises à jour)
 
@@ -61,14 +84,13 @@ Rien à modifier dans `package.json` : **la version est déduite du tag** par le
    ```
 
    soit en créant une release depuis l'interface GitHub (« Draft a new release » → nouveau tag `v1.0.1`).
-3. Le workflow `.github/workflows/release.yml` (onglet **Actions**) construit l'installeur et l'ajoute à la release avec `latest.yml`, indispensable aux mises à jour.
+3. Le workflow `.github/workflows/release.yml` (onglet **Actions**) construit les installeurs de chaque système et les ajoute à la release avec les fichiers `latest*.yml`, indispensables aux mises à jour.
 
 Le propriétaire et le nom du dépôt sont aussi fournis automatiquement par le workflow.
 
 Au démarrage, Astra interroge GitHub et compare sa version à la dernière publiée. Si une version plus récente existe, elle propose de la télécharger (barre de progression), puis de redémarrer pour l'installer. Hors ligne, l'échec est silencieux. Un clic sur la version en bas à gauche lance une vérification manuelle.
 
 > La recherche de mise à jour n'est active que dans l'application installée, pas avec `npm start`.
-> L'exécutable n'est pas signé : Windows SmartScreen peut afficher un avertissement à la première installation.
 > Le dépôt doit être **public** pour que les mises à jour fonctionnent sans jeton.
 
 ## Personnaliser les couleurs
