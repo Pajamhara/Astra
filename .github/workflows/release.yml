@@ -1,7 +1,8 @@
 name: Release
 
 # Pousse un tag (ex. : git tag v1.0.1 && git push origin v1.0.1) ou crée une
-# release depuis GitHub : l'installeur .exe est construit et ajouté à la release.
+# release depuis GitHub : les installeurs Windows, macOS et Linux sont construits
+# en parallèle et ajoutés à la release.
 # La version de l'application est déduite du tag : inutile de modifier package.json.
 on:
   push:
@@ -12,8 +13,32 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  # Crée la release une seule fois (évite les doublons entre les 3 jobs de build)
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Créer la release si elle n'existe pas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+          || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+               --title "Astra ${GITHUB_REF_NAME#v}" --generate-notes
+
+  build:
+    needs: create-release
+    strategy:
+      fail-fast: false # si une plateforme échoue, les autres sont quand même publiées
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        include:
+          - os: windows-latest
+            target: --win
+          - os: macos-latest
+            target: --mac
+          - os: ubuntu-latest
+            target: --linux
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -21,20 +46,27 @@ jobs:
         with:
           node-version: 20
 
+      - name: Outils pour le paquet .rpm
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
       - name: Installer les dépendances
         run: npm install
 
-      - name: Appliquer la version du tag (v1.2.3 -> 1.2.3)
+      - name: Appliquer la version du tag et l'adresse du dépôt
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           echo "Version : $VERSION"
           npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm pkg set homepage="https://github.com/${GITHUB_REPOSITORY}"
+          npm pkg set repository.type=git
+          npm pkg set repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
 
       - name: Construire et publier
         shell: bash
         run: >
-          npx electron-builder --win --publish always
+          npx electron-builder ${{ matrix.target }} --publish always
           -c.publish.owner="${{ github.repository_owner }}"
           -c.publish.repo="${{ github.event.repository.name }}"
         env:
