@@ -7,6 +7,7 @@ const DEFAULTS = {
   currency: "EUR",
   windowWidth: 1280,
   windowHeight: 800,
+  initialBalance: 0,
   // Sous Linux (GNOME notamment) la zone de notification peut être absente : désactivé par défaut
   closeToTray: process.platform !== "linux",
   trayHintShown: false,
@@ -22,6 +23,7 @@ function sanitize(patch) {
   for (const k of ["windowWidth", "windowHeight"]) {
     if (Number.isFinite(patch[k]) && patch[k] >= 400) out[k] = Math.round(patch[k]);
   }
+  if (Number.isFinite(patch.initialBalance)) out.initialBalance = patch.initialBalance;
   for (const k of ["closeToTray", "trayHintShown"]) {
     if (typeof patch[k] === "boolean") out[k] = patch[k];
   }

@@ -1,60 +1,58 @@
-# ◭ Atlas
+# ✦ Astra
 
-Inventaire numérique personnel de ton **matériel informatique**, au fil des années : machines, composants, historique des configurations, journal d'upgrades et prix (par composant, par machine et global). Tout reste **en local** sur ton PC.
+Tracker de finances personnelles : saisis tes revenus et tes dépenses, Astra génère un **diagramme de Sankey** de ton mois (`Salaire Net` → catégories de dépenses → `Épargne`). Tout reste **en local** sur ton PC.
 
-Même famille visuelle que Constellation et Astra (fond très sombre teinté, une seule couleur d'accent), déclinée en **violet**. L'or met en valeur les prix.
+Même famille visuelle que Constellation (fond très sombre teinté, une seule couleur d'accent), déclinée en vert émeraude pour distinguer les applications.
 
-## Fonctionnalités (v1)
+## Fonctionnalités
 
-- **Machines** : PC fixe, portable, serveur, console… Chaque fiche affiche la configuration actuelle, son coût, le total investi et l'âge.
-- **Historique des configurations** : choisis une date pour voir exactement ce qu'il y avait dans la machine ce jour-là, et parcours la chronologie de chaque ajout / retrait avec le coût de la configuration après chaque changement.
-- **Changer un composant** : remplacer, ajouter ou retirer en une fenêtre. Atlas met à jour l'historique et écrit **automatiquement dans le journal** (« RTX 3060 → RTX 4070 »). L'ancien composant peut être gardé en stock, vendu (avec prix de revente), déclaré hors service ou donné. Un composant en stock peut être réinstallé dans une autre machine.
-- **Journal** : upgrades, réparations, entretien, réinstallations… avec un coût facultatif.
-- **Inventaire** : tout le matériel avec recherche (nom, marque, modèle, n° de série, vendeur, prix), filtres par catégorie et statut, **export CSV** (compatible Excel).
-- **Prix** : par composant, par machine (configuration actuelle et total investi), global (total investi, parc actuel, coût net après revente).
-- **Garanties** : date de fin de garantie par matériel, alerte sur le tableau de bord pour les 90 prochains jours.
-- **Statistiques** : achats par année, par catégorie, valeur du parc dans le temps, investissement par machine.
+- **Tableau de bord** : Sankey du mois avec infobulles (total, part du revenu, nombre de transactions, top 3 des dépenses, budget dépassé).
+- **Transactions** : date, montant, catégorie, description — ajout, modification, suppression.
+- **Catégories & budgets** : 🏠 Logement, 🚗 Transport, 🎮 Loisirs, 🍔 Restaurants, 🛒 Courses, 💻 Informatique, plus les tiennes. Plafond mensuel facultatif par catégorie.
+- **Statistiques** : dépenses par mois, par année, catégories les plus coûteuses, évolution du patrimoine, revenus.
+- **Objectifs d'épargne** : suivi des achats à financer, estimation de la date d'atteinte selon ton rythme d'épargne.
+- **Recherche** d'une opération (description, catégorie, date, montant).
 - **Sauvegarder / Restaurer** la base en un clic.
-- **Arrière-plan** : fermer la fenêtre réduit Atlas dans la zone de notification (clic droit pour quitter ou désactiver).
-- **Mises à jour automatiques** via GitHub Releases (au démarrage puis toutes les 6 heures).
-
-## Comment l'utiliser
-
-1. Crée une **machine** (« PC Gamer », mise en service le 10/03/2021).
-2. Ajoute-lui ses composants d'origine : *Machines → ta machine → Ajouter du matériel* (date d'achat, prix, vendeur, garantie).
-3. Quand tu fais évoluer ton PC : **🔄 Changer un composant**. L'historique et le journal se remplissent tout seuls.
-4. Les composants achetés avant Atlas ? Saisis-les avec leur vraie date d'achat : l'historique se reconstitue.
+- **Arrière-plan** : fermer la fenêtre réduit Astra dans la zone de notification (icônes cachées). Clic sur l'icône pour rouvrir, clic droit pour quitter ou désactiver ce comportement.
+- **Mises à jour automatiques** via GitHub Releases (vérifiées au démarrage puis toutes les 6 heures).
 
 ## Installation (développement)
 
-Prérequis : [Node.js 22+](https://nodejs.org).
+Prérequis : [Node.js 20+](https://nodejs.org).
 
 ```bash
+git clone https://github.com/Pajamhara/astra.git
+cd astra
 npm install
 npm start
 ```
 
 ## Données
 
-Stockées dans `%APPDATA%/Atlas/` :
+Stockées dans `%APPDATA%/Astra/` :
 
 | Fichier | Contenu |
 |---|---|
-| `atlas.db` (SQLite) | machines, matériel, historique d'installation, journal, catégories |
-| `config.json` | `theme`, `currency`, `windowWidth`, `windowHeight`, `closeToTray` |
+| `astra.db` (SQLite) | transactions, catégories, budgets, objectifs |
+| `config.json` | `theme`, `currency`, `windowWidth`, `windowHeight`, `initialBalance`, `closeToTray` |
 
-Le modèle : un **matériel** (`items`) est installé dans une **machine** pendant une période (`assignments` : date de début, date de fin). La configuration à une date donnée se déduit de ces périodes ; le **journal** (`events`) est tenu à jour par « Changer un composant » ou saisi à la main.
+Exemple de `config.json` :
 
-## Publier une version
-
-Rien à modifier dans `package.json` : **la version est déduite du tag**.
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
+```json
+{ "theme": "dark", "currency": "EUR", "windowWidth": 1280, "windowHeight": 800, "initialBalance": 0, "closeToTray": true }
 ```
 
-(ou crée une release depuis l'interface GitHub). Le workflow `.github/workflows/release.yml` construit Windows, macOS et Linux en parallèle et ajoute les fichiers à la release.
+## Construire les installeurs en local
+
+```bash
+npm run dist     # Windows : génère dist/Astra-x.y.z-win-x64.exe
+```
+
+Les autres plateformes se construisent sur leur propre système (voir ci-dessous) ; le plus simple est de laisser GitHub le faire à la publication d'une release.
+
+## Fichiers générés à chaque release
+
+Le workflow construit Windows, macOS et Linux en parallèle (environ 10 à 15 minutes) :
 
 | Système | Fichiers |
 |---|---|
@@ -62,19 +60,57 @@ git push origin v1.0.0
 | macOS | `.dmg` (Intel x64 et Apple Silicon arm64) |
 | Linux | `.AppImage`, `.deb` et `.rpm` (x64) |
 
-Les `*.blockmap` permettent des mises à jour différentielles et les `latest*.yml` indiquent la dernière version : ne pas les supprimer.
+Fichiers annexes, à ne pas supprimer : les `*.blockmap` (mises à jour **différentielles** : seules les parties modifiées sont téléchargées) et `latest.yml`, `latest-mac.yml`, `latest-linux.yml` (lus par les mises à jour automatiques).
 
-- **macOS** : application non signée. Premier lancement : clic droit, Ouvrir ; si macOS affiche « endommagée » : `xattr -cr /Applications/Atlas.app`. Pas de mise à jour automatique : Atlas ouvre la page de la release.
-- **Windows** : les `.msi` ne gèrent pas les mises à jour automatiques ; l'exécutable n'est pas signé (avertissement SmartScreen possible).
-- **Linux** : la fermeture en arrière-plan est désactivée par défaut.
+Notes :
+
+- **macOS** : l'application n'est pas signée (il faudrait un compte Apple Developer payant). Au premier lancement : clic droit, Ouvrir ; si macOS affiche « endommagée », exécuter `xattr -cr /Applications/Astra.app`. Les mises à jour automatiques n'y sont pas possibles : Astra ouvre alors la page de téléchargement de la release.
+- **Windows** : les `.msi` ne gèrent pas les mises à jour automatiques (utiliser le `.exe` pour cela). L'exécutable n'est pas signé : SmartScreen peut afficher un avertissement.
+- **Linux** : la fermeture en arrière-plan est désactivée par défaut (la zone de notification n'existe pas sur tous les bureaux) ; elle s'active depuis le menu de l'icône.
+
+## Publier une version (et activer les mises à jour)
+
+Rien à modifier dans `package.json` : **la version est déduite du tag** par le workflow.
+
+1. Pousse ton code sur GitHub (dépôt **public** pour les mises à jour sans jeton).
+2. Crée un tag `vX.Y.Z`, soit en ligne de commande :
+
+   ```bash
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+
+   soit en créant une release depuis l'interface GitHub (« Draft a new release » → nouveau tag `v1.0.1`).
+3. Le workflow `.github/workflows/release.yml` (onglet **Actions**) construit les installeurs de chaque système et les ajoute à la release avec les fichiers `latest*.yml`, indispensables aux mises à jour.
+
+Le propriétaire et le nom du dépôt sont aussi fournis automatiquement par le workflow.
+
+Au démarrage, Astra interroge GitHub et compare sa version à la dernière publiée. Si une version plus récente existe, elle propose de la télécharger (barre de progression), puis de redémarrer pour l'installer. Hors ligne, l'échec est silencieux. Un clic sur la version en bas à gauche lance une vérification manuelle.
+
+> La recherche de mise à jour n'est active que dans l'application installée, pas avec `npm start`.
+> Le dépôt doit être **public** pour que les mises à jour fonctionnent sans jeton.
 
 ## Personnaliser les couleurs
 
-Toute la palette est dans `src/renderer/styles/theme.css` (sombre et clair). Les catégories par défaut sont dans `src/main/db.js`.
+Toute la palette est dans `src/renderer/styles/theme.css` (variables CSS, thèmes sombre et clair). Les couleurs des catégories par défaut sont dans `src/main/db.js`. L'épargne est en or (`--savings`) pour la distinguer du vert d'accent.
 
-## Idées pour la suite
+## Structure
 
-Factures et photos jointes, import CSV, valeur de revente estimée, étiquettes / QR codes, licences logiciels, scores de benchmarks, consommation électrique, suivi des câbles et périphériques par poste, rappel d'entretien (nettoyage, pâte thermique).
+```
+src/
+├── main/
+│   ├── main.js        # fenêtre, API IPC, sauvegarde/restauration
+│   ├── db.js          # SQLite + migrations + requêtes
+│   ├── config.js      # config.json
+│   ├── updater.js     # mises à jour GitHub
+│   └── preload.js     # pont sécurisé vers le renderer
+└── renderer/
+    ├── index.html, app.js
+    ├── styles/        # theme.css (palette), app.css
+    ├── lib/           # util.js, charts.js, transactionForm.js
+    └── views/         # sankey, transactions, monthly, yearly, topCategories,
+                       # netWorth, income, stats, goals, search, categories
+```
 
 ## Licence
 

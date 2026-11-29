@@ -1,6 +1,6 @@
-// Utilitaires partagés (espace de noms global : window.Atlas)
-window.Atlas = {
-  state: { config: { theme: "dark", currency: "EUR" }, categories: [], machines: [], meta: { machineKinds: [], eventTypes: {} }, view: "dashboard", machineId: null, machineTab: "config", statsTab: "years" },
+// Utilitaires partagés (espace de noms global : window.Astra)
+window.Astra = {
+  state: { config: { theme: "dark", currency: "EUR" }, categories: [], month: null, view: "dashboard", statsTab: "monthly" },
   views: {},
   charts: {},
 };
@@ -9,7 +9,7 @@ window.Atlas = {
   const $ = (sel, root = document) => root.querySelector(sel);
   A.$ = $;
 
-  A.api = (name, ...args) => window.atlas.call(name, ...args);
+  A.api = (name, ...args) => window.astra.call(name, ...args);
 
   A.esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -115,11 +115,11 @@ window.Atlas = {
   };
 
   /* ----- Fenêtres modales ----- */
-  A.openModal = ({ title, html, onMount, wide = false }) => {
+  A.openModal = ({ title, html, onMount }) => {
     const root = $("#modal-root");
     root.innerHTML = `
       <div class="overlay">
-        <div class="modal card${wide ? " wide" : ""}" role="dialog" aria-modal="true" aria-label="${A.esc(title)}">
+        <div class="modal card" role="dialog" aria-modal="true" aria-label="${A.esc(title)}">
           <div class="modal-head"><h2>${A.esc(title)}</h2>
             <button class="icon-btn" data-close aria-label="Fermer">✕</button></div>
           ${html}
@@ -159,21 +159,10 @@ window.Atlas = {
   A.catChip = (name, emoji, color) =>
     `<span class="chip"><i style="background:${A.esc(color || "#8895a5")}"></i>${A.esc(emoji || "")} ${A.esc(name || "Sans catégorie")}</span>`;
 
-  // Durée lisible entre une date ISO et aujourd'hui (ex. « 3 ans 2 mois »)
-  A.since = (iso) => {
-    if (!iso) return "—";
-    const a = new Date(iso + "T00:00:00"), b = new Date();
-    let months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
-    if (b.getDate() < a.getDate()) months--;
-    if (months < 1) return "moins d'un mois";
-    const y = Math.floor(months / 12), m = months % 12;
-    return [y ? `${y} an${y > 1 ? "s" : ""}` : "", m ? `${m} mois` : ""].filter(Boolean).join(" ");
-  };
-
   A.emptyState = (text, btnLabel, btnId) =>
     `<div class="empty"><div>${A.esc(text)}</div>${btnLabel ? `<button class="btn primary" id="${btnId}">${A.esc(btnLabel)}</button>` : ""}</div>`;
-})(window.Atlas);
+})(window.Astra);
 
 // Message d'erreur lisible (retire le préfixe ajouté par Electron IPC)
-window.Atlas.errMsg = (err) =>
+window.Astra.errMsg = (err) =>
   String((err && err.message) || err || "Une erreur est survenue.").replace(/^Error invoking remote method 'api': (Error: )?/, "");

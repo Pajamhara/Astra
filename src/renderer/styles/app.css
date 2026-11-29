@@ -67,7 +67,7 @@ main { flex: 1; min-width: 0; overflow-y: auto; }
 .kpi .value { font-size: 24px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .kpi .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .kpi.income .value { color: var(--accent); }
-.kpi.money .value { color: var(--money); }
+.kpi.savings .value { color: var(--savings); }
 
 /* ---------- Boutons & champs ---------- */
 .btn {
@@ -183,48 +183,3 @@ td.actions { text-align: right; white-space: nowrap; width: 90px; }
   .hbar { grid-template-columns: 120px 1fr 90px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-
-/* ---------- Atlas : composants spécifiques ---------- */
-.money { color: var(--money); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.machine-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.machine-card { cursor: pointer; transition: border-color .15s; text-align: left; width: 100%; color: inherit; font: inherit; }
-.machine-card:hover { border-color: var(--accent); }
-.machine-card h3 { font-size: 16px; margin-bottom: 6px; }
-.machine-card .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.machine-card .stats .l { color: var(--muted); font-size: 12px; }
-.machine-card .stats .v { font-weight: 600; font-variant-numeric: tabular-nums; }
-.machine-card.retired { opacity: .6; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--surface-2); color: var(--muted); }
-.badge.warn { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
-.badge.bad { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
-.badge.good { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
-.badge.accent { color: var(--accent); background: var(--accent-soft); }
-.back { margin-bottom: 8px; }
-.sub { color: var(--muted); font-size: 13px; }
-.toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-.toolbar input[type="search"] { flex: 3; min-width: 200px; }
-.toolbar select { flex: 1; min-width: 150px; width: auto; }
-tr.total td { font-weight: 600; border-top: 1px solid var(--border); }
-.item-name small { display: block; color: var(--muted); font-size: 12px; }
-.timeline { display: flex; flex-direction: column; gap: 0; }
-.tl-entry { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
-.tl-entry:last-child { border-bottom: 0; }
-.tl-date { font-weight: 600; }
-.tl-line { display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
-.tl-line.add::before { content: "+"; color: var(--success); font-weight: 700; width: 12px; }
-.tl-line.rem::before { content: "−"; color: var(--danger); font-weight: 700; width: 12px; }
-.tl-foot { color: var(--muted); font-size: 13px; margin-top: 6px; }
-.event { display: grid; grid-template-columns: 110px 1fr auto; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: start; }
-.event:last-child { border-bottom: 0; }
-.event .title { font-weight: 600; }
-.event .details { color: var(--muted); font-size: 13px; margin-top: 2px; white-space: pre-wrap; }
-.event .right { text-align: right; }
-.radio-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-.radio-row label { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: var(--surface-2); }
-.radio-row label:has(input:checked) { border-color: var(--accent); color: var(--accent); }
-.radio-row input { accent-color: var(--accent); }
-.modal.wide { max-width: 560px; }
-textarea { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; width: 100%; resize: vertical; min-height: 64px; font: inherit; color: inherit; }
-textarea:focus { outline: none; border-color: var(--accent); }
-.kpis.four { grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 1100px) { .kpis.four { grid-template-columns: repeat(2, 1fr); } .tl-entry, .event { grid-template-columns: 1fr; gap: 4px; } .event .right { text-align: left; } }

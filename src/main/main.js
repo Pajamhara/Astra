@@ -49,34 +49,12 @@ const api = {
 
   checkUpdates: () => updater.check({ isManual: true }),
 
-  exportItemsCsv: async () => {
-    const stamp = new Date().toISOString().slice(0, 10);
-    const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: "Exporter l'inventaire",
-      defaultPath: `atlas-inventaire-${stamp}.csv`,
-      filters: [{ name: "Fichier CSV", extensions: ["csv"] }],
-    });
-    if (canceled || !filePath) return false;
-    const STATUS = { owned: "Possédé", sold: "Vendu", broken: "Hors service", gifted: "Donné" };
-    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const money = (n) => (n == null ? "" : String(n).replace(".", ","));
-    const head = ["Nom", "Marque", "Modèle", "Catégorie", "N° de série", "Date d'achat", "Prix", "Vendeur", "Fin de garantie", "Statut", "Machine", "Date de sortie", "Prix de vente", "Notes"];
-    const rows = db.api.listItems({}).map((i) => [
-      i.name, i.brand, i.model, i.category_name, i.serial, i.purchase_date, money(i.price), i.vendor,
-      i.warranty_end, STATUS[i.status], i.machine_name, i.exit_date, money(i.sold_price), i.notes,
-    ]);
-    // BOM UTF-8 + point-virgule : s'ouvre correctement dans Excel en français
-    const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\r\n");
-    fs.writeFileSync(filePath, csv, "utf8");
-    return true;
-  },
-
   backup: async () => {
     const stamp = new Date().toISOString().slice(0, 10);
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: "Sauvegarder les données Atlas",
-      defaultPath: `atlas-sauvegarde-${stamp}.db`,
-      filters: [{ name: "Base Atlas", extensions: ["db"] }],
+      title: "Sauvegarder les données Astra",
+      defaultPath: `astra-sauvegarde-${stamp}.db`,
+      filters: [{ name: "Base Astra", extensions: ["db"] }],
     });
     if (canceled || !filePath) return false;
     await db.backupTo(filePath);
@@ -85,21 +63,21 @@ const api = {
 
   restore: async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: "Restaurer une sauvegarde Atlas",
-      filters: [{ name: "Base Atlas", extensions: ["db"] }],
+      title: "Restaurer une sauvegarde Astra",
+      filters: [{ name: "Base Astra", extensions: ["db"] }],
       properties: ["openFile"],
     });
     if (canceled || !filePaths[0]) return false;
 
-    // Vérifie que le fichier ressemble bien à une base Atlas
+    // Vérifie que le fichier ressemble bien à une base Astra
     const Database = require("better-sqlite3");
     try {
       const probe = new Database(filePaths[0], { readonly: true, fileMustExist: true });
-      probe.prepare("SELECT 1 FROM items LIMIT 1").get();
-      probe.prepare("SELECT 1 FROM machines LIMIT 1").get();
+      probe.prepare("SELECT 1 FROM transactions LIMIT 1").get();
+      probe.prepare("SELECT 1 FROM categories LIMIT 1").get();
       probe.close();
     } catch {
-      dialog.showErrorBox("Fichier invalide", "Ce fichier n'est pas une sauvegarde Atlas valide.");
+      dialog.showErrorBox("Fichier invalide", "Ce fichier n'est pas une sauvegarde Astra valide.");
       return false;
     }
 
@@ -107,7 +85,7 @@ const api = {
       type: "warning",
       title: "Restaurer la sauvegarde",
       message: "Les données actuelles seront remplacées.",
-      detail: "Atlas va redémarrer après la restauration.",
+      detail: "Astra va redémarrer après la restauration.",
       buttons: ["Restaurer", "Annuler"],
       defaultId: 1,
       cancelId: 1,
@@ -128,7 +106,7 @@ ipcMain.handle("api", (_event, name, ...args) => {
   return api[name](...args);
 });
 
-const dbFile = () => path.join(app.getPath("userData"), "atlas.db");
+const dbFile = () => path.join(app.getPath("userData"), "astra.db");
 
 /* ---------- Fenêtre ---------- */
 
@@ -142,8 +120,8 @@ function createWindow() {
     height: cfg.windowHeight,
     minWidth: 980,
     minHeight: 640,
-    backgroundColor: cfg.theme === "dark" ? "#12111a" : "#f5f4fb",
-    title: `Atlas v${app.getVersion()}`,
+    backgroundColor: cfg.theme === "dark" ? "#0e1512" : "#f1f6f4",
+    title: `Astra v${app.getVersion()}`,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     show: false,
     webPreferences: {
@@ -169,7 +147,7 @@ function createWindow() {
       config.save({ trayHintShown: true });
       tray.displayBalloon({
         iconType: "info",
-        title: "Atlas continue de tourner",
+        title: "Astra continue de tourner",
         content: "Clique sur l'icône de la zone de notification pour rouvrir l'application, ou fais un clic droit pour la quitter.",
       });
     }
@@ -205,7 +183,7 @@ function createTray() {
   if (!fs.existsSync(file)) return;
   // Windows lit directement l'.ico multi-tailles ; macOS/Linux ont besoin d'une petite image
   tray = new Tray(process.platform === "win32" ? file : nativeImage.createFromPath(file).resize({ width: 18, height: 18 }));
-  tray.setToolTip(`Atlas v${app.getVersion()}`);
+  tray.setToolTip(`Astra v${app.getVersion()}`);
   const items = [{ label: `Ouvrir ${app.getName()}`, click: showWindow }];
   // Le démarrage automatique n'existe que sous Windows et macOS, et n'a de sens que pour l'application installée
   if (process.platform !== "linux") {
