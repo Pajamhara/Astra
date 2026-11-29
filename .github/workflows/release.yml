@@ -44,14 +44,17 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Outils pour le paquet .rpm
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm
 
+      # --ignore-scripts : on ne compile pas better-sqlite3 pour Node (inutile ici, et sans
+      # binaire précompilé pour les Node récents). electron-builder télécharge lui-même le
+      # bon binaire pour Electron, pour chaque système et chaque architecture.
       - name: Installer les dépendances
-        run: npm install
+        run: npm install --ignore-scripts
 
       - name: Appliquer la version du tag et l'adresse du dépôt
         shell: bash
