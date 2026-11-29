@@ -56,14 +56,11 @@ Le workflow construit Windows, macOS et Linux en parallèle (environ 10 à 15 mi
 
 | Système | Fichiers |
 |---|---|
-| Windows | `.exe` (installeur NSIS : x64, x86/ia32, arm64) et `.msi` (x64, x86) |
-| macOS | `.dmg` et `.zip` (Intel x64 et Apple Silicon arm64) |
-| Linux | `.AppImage`, `.deb`, `.rpm` et `.tar.gz` (x64 et arm64) |
+| Windows | `.exe` (installeur, x64) et `.msi` (x64) |
+| macOS | `.dmg` (Intel x64 et Apple Silicon arm64) |
+| Linux | `.AppImage`, `.deb` et `.rpm` (x64) |
 
-Fichiers annexes, à ne pas supprimer :
-
-- `*.blockmap` : carte des blocs de chaque installeur, qui permet des mises à jour **différentielles** (seules les parties modifiées sont téléchargées).
-- `latest.yml`, `latest-mac.yml`, `latest-linux.yml` : indiquent aux applications installées quelle est la dernière version.
+Fichiers annexes, à ne pas supprimer : les `*.blockmap` (mises à jour **différentielles** : seules les parties modifiées sont téléchargées) et `latest.yml`, `latest-mac.yml`, `latest-linux.yml` (lus par les mises à jour automatiques).
 
 Notes :
 

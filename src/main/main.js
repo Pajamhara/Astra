@@ -8,6 +8,10 @@ const updater = require("./updater");
 
 let win = null;
 let tray = null;
+// Au démarrage de l'ordinateur, Windows relance l'application avec cet argument : elle reste alors dans la zone de notification
+const LOGIN_OPTIONS = { args: ["--hidden"] };
+const startHidden = process.argv.includes("--hidden") || (process.platform === "darwin" && app.getLoginItemSettings().wasOpenedAtLogin);
+
 let quitting = false; // vrai quand l'utilisateur quitte vraiment l'application
 
 const iconFile = () =>
@@ -129,7 +133,7 @@ function createWindow() {
   });
 
   win.loadFile(path.join(__dirname, "../renderer/index.html"));
-  win.once("ready-to-show", () => win.show());
+  win.once("ready-to-show", () => { if (!startHidden || !tray) win.show(); });
 
   // Garde la version dans le titre de la fenêtre
   win.on("page-title-updated", (e) => e.preventDefault());
