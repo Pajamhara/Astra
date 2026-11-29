@@ -180,27 +180,25 @@ function createTray() {
   // Windows lit directement l'.ico multi-tailles ; macOS/Linux ont besoin d'une petite image
   tray = new Tray(process.platform === "win32" ? file : nativeImage.createFromPath(file).resize({ width: 18, height: 18 }));
   tray.setToolTip(`Astra v${app.getVersion()}`);
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Ouvrir Astra", click: showWindow },
-      { label: "Rechercher les mises à jour", click: () => updater.check({ isManual: true }) },
-      { type: "separator" },
-      {
-        label: "Garder Astra en arrière-plan à la fermeture",
-        type: "checkbox",
-        checked: config.get().closeToTray,
-        click: (item) => config.save({ closeToTray: item.checked }),
-      },
-      { type: "separator" },
-      {
-        label: "Quitter Astra",
-        click: () => {
-          quitting = true;
-          app.quit();
-        },
-      },
-    ])
-  );
+  const items = [{ label: `Ouvrir ${app.getName()}`, click: showWindow }];
+  // Le démarrage automatique n'existe que sous Windows et macOS, et n'a de sens que pour l'application installée
+  if (process.platform !== "linux") {
+    items.push({
+      label: "Lancer au démarrage de l'ordinateur",
+      type: "checkbox",
+      enabled: app.isPackaged,
+      checked: app.getLoginItemSettings(LOGIN_OPTIONS).openAtLogin,
+      click: (item) => app.setLoginItemSettings({ ...LOGIN_OPTIONS, openAtLogin: item.checked }),
+    });
+  }
+  items.push({
+    label: "Quitter",
+    click: () => {
+      quitting = true;
+      app.quit();
+    },
+  });
+  tray.setContextMenu(Menu.buildFromTemplate(items));
   tray.on("click", showWindow);
 }
 
