@@ -1,8 +1,8 @@
 {
-  "name": "astra",
-  "productName": "Astra",
+  "name": "atlas",
+  "productName": "Atlas",
   "version": "1.0.0",
-  "description": "Astra — tracker de finances personnelles avec diagramme de Sankey",
+  "description": "Atlas — inventaire numérique personnel de matériel informatique",
   "main": "src/main/main.js",
   "author": {
     "name": "Pajamhara"
@@ -16,7 +16,6 @@
   "dependencies": {
     "better-sqlite3": "11.10.0",
     "d3": "^7.9.0",
-    "d3-sankey": "^0.12.3",
     "electron-updater": "^6.3.9"
   },
   "devDependencies": {
@@ -24,8 +23,8 @@
     "electron-builder": "^26.0.0"
   },
   "build": {
-    "appId": "com.astra.finance",
-    "productName": "Astra",
+    "appId": "com.pajamhara.atlas",
+    "productName": "Atlas",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -57,13 +56,13 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "Astra"
+      "shortcutName": "Atlas"
     },
     "publish": {
       "provider": "github",
       "releaseType": "release"
     },
-    "artifactName": "Astra-${version}-${os}-${arch}.${ext}",
+    "artifactName": "Atlas-${version}-${os}-${arch}.${ext}",
     "mac": {
       "icon": "build/icon.png",
       "category": "public.app-category.finance",
@@ -82,7 +81,7 @@
       "icon": "build/icon.png",
       "category": "Office",
       "maintainer": "Pajamhara <pajamhara@users.noreply.github.com>",
-      "synopsis": "Tracker de finances personnelles",
+      "synopsis": "Inventaire numérique personnel de matériel informatique",
       "target": [
         {
           "target": "AppImage",
@@ -106,5 +105,5 @@
     },
     "copyright": "© Pajamhara"
   },
-  "homepage": "https://github.com/Pajamhara/astra"
+  "homepage": "https://github.com/Pajamhara/atlas"
 }

@@ -2,20 +2,25 @@
 (function (A) {
   const NAV = [
     ["dashboard", "🏠", "Tableau de bord"],
-    ["transactions", "🧾", "Transactions"],
+    ["machines", "🖥️", "Machines"],
+    ["items", "📦", "Inventaire"],
+    ["journal", "📓", "Journal"],
     ["stats", "📊", "Statistiques"],
-    ["goals", "🎯", "Objectifs"],
-    ["search", "🔍", "Recherche"],
     ["categories", "🏷️", "Catégories"],
   ];
 
-  A.loadCategories = async () => { A.state.categories = await A.api("listCategories"); };
+  // Données partagées par toutes les pages
+  A.loadShared = async () => {
+    const [categories, machines] = await Promise.all([A.api("listCategories"), A.api("listMachines")]);
+    A.state.categories = categories;
+    A.state.machines = machines;
+  };
 
   A.refresh = async () => {
     const root = A.$("#view");
     A.tooltip.hide();
     try {
-      await A.loadCategories();
+      await A.loadShared();
       await A.views[A.state.view].render(root);
     } catch (err) {
       console.error(err);
@@ -24,7 +29,11 @@
     document.querySelectorAll("#nav .side-link").forEach((b) => b.classList.toggle("active", b.dataset.view === A.state.view));
   };
 
-  A.go = (view) => { A.state.view = view; A.refresh(); };
+  A.go = (view) => {
+    A.state.view = view;
+    if (view !== "machines") A.state.machineId = null;
+    A.refresh();
+  };
 
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
@@ -33,12 +42,12 @@
 
   async function init() {
     A.state.config = await A.api("getConfig");
-    A.state.month = A.currentMonth();
+    A.state.meta = await A.api("meta");
     applyTheme(A.state.config.theme);
 
     const version = await A.api("version");
     const vBtn = A.$("#version");
-    vBtn.textContent = `Astra v${version}`;
+    vBtn.textContent = `Atlas v${version}`;
     vBtn.onclick = () => A.api("checkUpdates");
 
     const nav = A.$("#nav");
@@ -59,7 +68,7 @@
 
     // Progression du téléchargement d'une mise à jour
     const banner = A.$("#update-banner");
-    window.astra.onUpdateStatus((s) => {
+    window.atlas.onUpdateStatus((s) => {
       if (s.state === "downloading") {
         banner.hidden = false;
         banner.innerHTML = `<span>Téléchargement de la mise à jour… ${s.percent} %</span><span class="bar"><i style="width:${s.percent}%"></i></span>`;
@@ -73,4 +82,4 @@
   }
 
   document.addEventListener("DOMContentLoaded", init);
-})(window.Astra);
+})(window.Atlas);

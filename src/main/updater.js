@@ -37,7 +37,7 @@ function init(browserWindow) {
       const { response } = await dialog.showMessageBox(win, {
         type: "info",
         title: "Mise à jour disponible",
-        message: `Astra ${info.version} est disponible`,
+        message: `Atlas ${info.version} est disponible`,
         detail: `Vous utilisez la version ${app.getVersion()}.`,
         buttons: ["Ouvrir la page de téléchargement", "Plus tard"],
         defaultId: 0,
@@ -49,7 +49,7 @@ function init(browserWindow) {
     const { response } = await dialog.showMessageBox(win, {
       type: "info",
       title: "Mise à jour disponible",
-      message: `Astra ${info.version} est disponible`,
+      message: `Atlas ${info.version} est disponible`,
       detail: `Vous utilisez la version ${app.getVersion()}.\nVoulez-vous la télécharger maintenant ?`,
       buttons: ["Télécharger", "Plus tard"],
       defaultId: 0,
@@ -68,7 +68,7 @@ function init(browserWindow) {
     if (manual) {
       dialog.showMessageBox(win, {
         type: "info",
-        title: "Astra est à jour",
+        title: "Atlas est à jour",
         message: `Vous utilisez la dernière version (${app.getVersion()}).`,
       });
     }
@@ -86,7 +86,7 @@ function init(browserWindow) {
     const { response } = await dialog.showMessageBox(win, {
       type: "info",
       title: "Mise à jour prête",
-      message: `Astra ${info.version} est prête à être installée`,
+      message: `Atlas ${info.version} est prête à être installée`,
       detail: "L'application va redémarrer pour terminer l'installation.",
       buttons: ["Redémarrer maintenant", "Plus tard"],
       defaultId: 0,

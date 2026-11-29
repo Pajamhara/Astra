@@ -117,4 +117,4 @@
 
   A.charts.legend = (items) =>
     `<div class="legend">${items.map((i) => `<span><i style="background:${A.esc(i.color)}"></i>${A.esc(i.name)}</span>`).join("")}</div>`;
-})(window.Astra);
+})(window.Atlas);

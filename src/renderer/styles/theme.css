@@ -1,44 +1,44 @@
-/* Palette Astra — variante « Émeraude » de la famille Constellation.
-   Même structure que Constellation (fond très sombre teinté, une seule couleur
-   claire d'accent) ; seule la teinte change (vert émeraude).
+/* Palette Atlas — variante « Violet » de la famille Constellation / Astra.
+   Même structure (fond très sombre teinté, une seule couleur claire d'accent) ;
+   seule la teinte change. L'or (--money) met en valeur tout ce qui est prix.
    Pour ajuster les couleurs, modifie uniquement ce fichier. */
 :root,
 :root[data-theme="dark"] {
-  --bg: #0e1512;
-  --sidebar: #111a16;
-  --surface: #131c18;
-  --surface-2: #19241f;
-  --border: #1f2b25;
-  --text: #e8f0ec;
-  --muted: #86998f;
-  --accent: #6cc9a0;
-  --accent-soft: #1a2b23;
-  --accent-contrast: #0e1512;
-  --logo-bg: #14241d;
-  --savings: #e0b062;
-  --success: #6cc9a0;
+  --bg: #12111a;
+  --sidebar: #15141f;
+  --surface: #181723;
+  --surface-2: #1f1d2c;
+  --border: #272535;
+  --text: #ece9f6;
+  --muted: #9490ab;
+  --accent: #a899ea;
+  --accent-soft: #25223a;
+  --accent-contrast: #12111a;
+  --logo-bg: #1d1a2e;
+  --money: #e0b062;
+  --success: #4fb98a;
   --warning: #e0b062;
   --danger: #e5736b;
-  --grid: #1f2b25;
+  --grid: #272535;
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #f1f6f4;
+  --bg: #f5f4fb;
   --sidebar: #ffffff;
   --surface: #ffffff;
-  --surface-2: #ecf3f0;
-  --border: #d8e4df;
-  --text: #14221c;
-  --muted: #5a6b63;
-  --accent: #2f9e72;
-  --accent-soft: #e0f3ea;
+  --surface-2: #efedf8;
+  --border: #dedbee;
+  --text: #1c1a2b;
+  --muted: #615d78;
+  --accent: #6e5bd0;
+  --accent-soft: #ece9fb;
   --accent-contrast: #ffffff;
-  --logo-bg: #14241d;
-  --savings: #b9852b;
-  --success: #2f9e72;
-  --warning: #b9852b;
+  --logo-bg: #1d1a2e;
+  --money: #a8761f;
+  --success: #2c9468;
+  --warning: #a8761f;
   --danger: #cc4f47;
-  --grid: #e1eae6;
+  --grid: #e6e3f3;
   color-scheme: light;
 }
