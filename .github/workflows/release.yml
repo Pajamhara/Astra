@@ -23,7 +23,7 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
           || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-               --title "Astra ${GITHUB_REF_NAME#v}" --generate-notes
+               --title "Atlas ${GITHUB_REF_NAME#v}" --generate-notes
 
   build:
     needs: create-release
