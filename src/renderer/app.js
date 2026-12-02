@@ -57,14 +57,8 @@
     A.$("#btn-backup").onclick = async () => { if (await A.api("backup")) A.toast("Sauvegarde enregistrée"); };
     A.$("#btn-restore").onclick = () => A.api("restore");
 
-    // Progression du téléchargement d'une mise à jour
-    const banner = A.$("#update-banner");
-    window.astra.onUpdateStatus((s) => {
-      if (s.state === "downloading") {
-        banner.hidden = false;
-        banner.innerHTML = `<span>Téléchargement de la mise à jour… ${s.percent} %</span><span class="bar"><i style="width:${s.percent}%"></i></span>`;
-      } else banner.hidden = true;
-    });
+    // Mises à jour : la fenêtre est dessinée par lib/update.js
+    window.astra.onUpdateStatus((s) => A.update.handle(s));
 
     let t;
     window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(A.refresh, 200); });
