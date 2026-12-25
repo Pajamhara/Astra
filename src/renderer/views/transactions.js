@@ -10,7 +10,7 @@
       root.innerHTML = `
         <div class="page-head">
           <h1>Transactions</h1>
-          <div class="head-actions">${A.monthNavHtml(month)}<button class="btn primary" id="add-tx">＋ Transaction</button></div>
+          <div class="head-actions">${A.monthNavHtml(month)}<button class="btn" id="go-rec">🔁 Récurrences</button><button class="btn primary" id="add-tx">＋ Transaction</button></div>
         </div>
         <section class="card">
           <div class="card-head"><h2>${rows.length} opération(s)</h2>
@@ -20,6 +20,7 @@
 
       A.bindMonthNav(root);
       A.$("#add-tx", root).onclick = () => A.openTransactionForm();
+      A.$("#go-rec", root).onclick = () => A.go("recurring");
       const empty = A.$("#empty-add", root);
       if (empty) empty.onclick = () => A.openTransactionForm();
       A.bindTxTable(root, rows);
@@ -34,7 +35,7 @@
         ${rows.map((r) => `
           <tr data-id="${r.id}">
             <td class="muted">${A.esc(A.fmtDate(r.date))}</td>
-            <td>${A.esc(r.description || "—")}</td>
+            <td>${r.recurrence_id ? `<span title="Transaction récurrente">🔁</span> ` : ""}${A.esc(r.description || "—")}</td>
             <td>${r.type === "income" ? A.catChip("Revenu", "💼", A.cssVar("--accent")) : A.catChip(r.category_name, r.category_emoji, r.category_color)}</td>
             <td class="num ${r.type === "income" ? "pos" : "neg"}">${r.type === "income" ? "+" : "−"} ${A.money(r.amount)}</td>
             <td class="actions">

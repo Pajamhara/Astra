@@ -3,7 +3,7 @@
   A.views.dashboard = {
     async render(root) {
       const month = A.state.month;
-      const d = await A.api("sankeyData", month);
+      const [d, rp] = await Promise.all([A.api("sankeyData", month), A.api("monthReport", month)]);
       const rate = d.income > 0 ? (d.savings / d.income) * 100 : 0;
 
       root.innerHTML = `
@@ -16,6 +16,7 @@
           <div class="kpi"><div class="label">Dépenses</div><div class="value">${A.money(d.expenses)}</div><div class="sub">${d.income > 0 ? A.pct((d.expenses / d.income) * 100) + " du revenu" : "&nbsp;"}</div></div>
           <div class="kpi savings"><div class="label">Épargne</div><div class="value">${A.money(d.savings)}</div><div class="sub">${d.income > 0 ? "Taux d'épargne : " + A.pct(rate) : "&nbsp;"}</div></div>
         </div>
+        ${insights(rp)}
         <section class="card">
           <div class="card-head"><h2>Flux du mois</h2><span class="muted">Survole un flux pour voir le détail</span></div>
           ${d.deficit > 0 ? `<div class="warn">⚠️ Tes dépenses dépassent tes revenus de ${A.money(d.deficit)} ce mois-ci : aucune épargne n'est affichée.</div>` : ""}
@@ -27,6 +28,52 @@
       draw(A.$("#sankey", root), d);
     },
   };
+
+
+  /* ----- Comparaison avec le mois précédent et prévision de fin de mois ----- */
+
+  // Écart affiché avec flèche : pour une dépense, une hausse est mauvaise (rouge) ; pour un revenu ou l'épargne, elle est bonne
+  function delta(cur, prev, { expense = false } = {}) {
+    const diff = cur - prev;
+    if (Math.abs(diff) < 0.005) return `<span class="delta flat">= identique</span>`;
+    const good = expense ? diff < 0 : diff > 0;
+    const pct = prev > 0 ? ` (${diff > 0 ? "+" : "−"}${Math.abs((diff / prev) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} %)` : "";
+    return `<span class="delta ${good ? "good" : "bad"}">${diff > 0 ? "▲" : "▼"} ${diff > 0 ? "+" : "−"}${A.money(Math.abs(diff))}${pct}</span>`;
+  }
+
+  function insights(rp) {
+    const prevLabel = A.monthLabel(rp.prevMonth);
+    const cmp = !rp.hasPrevious
+      ? `<div class="empty" style="padding:18px">Pas encore de données en ${A.esc(prevLabel)} pour comparer.</div>`
+      : `<table><tbody>
+          ${[["Revenus", rp.current.income, rp.previous.income, false], ["Dépenses", rp.current.expenses, rp.previous.expenses, true], ["Épargne", rp.current.savings, rp.previous.savings, false]]
+            .map(([l, c, p, e]) => `<tr><td>${l}</td><td class="num">${A.money(c)}</td><td class="num muted">${A.money(p)}</td><td class="num">${delta(c, p, { expense: e })}</td></tr>`).join("")}
+        </tbody></table>
+        ${rp.categories.filter((c) => Math.abs(c.delta) >= 0.005).slice(0, 5).length ? `<div class="card-head" style="margin:14px 0 4px"><h2 style="font-size:14px">Catégories qui bougent le plus</h2></div><table><tbody>
+          ${rp.categories.filter((c) => Math.abs(c.delta) >= 0.005).slice(0, 5).map((c) => `<tr><td>${A.catChip(c.name, c.emoji, c.color)}</td><td class="num">${A.money(c.current)}</td><td class="num muted">${A.money(c.previous)}</td><td class="num">${delta(c.current, c.previous, { expense: true })}</td></tr>`).join("")}
+        </tbody></table>` : ""}`;
+    const head = `<div class="card-head"><h2>Par rapport à ${A.esc(prevLabel)}</h2><span class="muted">${rp.isCurrent ? `à la même date (au ${rp.day})` : "mois entiers"}</span></div>`;
+    const cmpCard = `<section class="card" id="compare">${head}${cmp}</section>`;
+    if (!rp.forecast) return cmpCard.replace('class="card"', 'class="card" style="margin-bottom:16px"');
+
+    const f = rp.forecast;
+    const row = (l, v, hint) => `<div class="pay-row"><span>${l}${hint ? `<div class="sub">${hint}</div>` : ""}</span><span class="num">${A.money(v)}</span></div>`;
+    const fc = `<section class="card" id="forecast">
+      <div class="card-head"><h2>Prévision de fin de mois</h2><span class="muted">jour ${f.day} sur ${f.daysInMonth}</span></div>
+      <div class="kpis" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+        <div class="kpi" style="padding:10px 14px"><div class="label">Dépenses prévues</div><div class="value" style="font-size:20px">${A.money(f.projectedExpenses)}</div></div>
+        <div class="kpi savings" style="padding:10px 14px"><div class="label">Épargne prévue</div><div class="value" style="font-size:20px;${f.projectedSavings < 0 ? "color:var(--danger)" : ""}">${A.money(f.projectedSavings)}</div></div>
+      </div>
+      <div class="progress" style="margin:0 0 10px"><i style="width:${(f.day / f.daysInMonth) * 100}%"></i></div>
+      ${row("Déjà dépensé", f.spentSoFar)}
+      ${f.plannedManual > 0 ? row("Dépenses déjà saisies à venir", f.plannedManual) : ""}
+      ${f.recurringRemaining > 0 ? row("Charges récurrentes à venir", f.recurringRemaining) : ""}
+      ${row("Dépenses courantes estimées", f.projectedVariable, `${A.money(f.dailyAverage)} par jour × ${f.remaining} jour${f.remaining > 1 ? "s" : ""}`)}
+      ${f.incomeAssumed ? `<div class="hint" style="margin-top:8px">Aucun revenu reçu pour l'instant : l'épargne suppose le même revenu que le mois dernier (${A.money(f.projectedIncome)}).</div>` : ""}
+      ${!f.reliable ? `<div class="hint" style="margin-top:8px">Estimation peu fiable : le mois vient de commencer.</div>` : ""}
+    </section>`;
+    return `<div class="grid-2" style="margin-bottom:16px">${cmpCard}${fc}</div>`;
+  }
 
   function tipCategory(c, d) {
     const share = d.income > 0 ? (c.total / d.income) * 100 : null;

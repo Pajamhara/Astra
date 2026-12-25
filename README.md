@@ -7,6 +7,9 @@ Même famille visuelle que Constellation (fond très sombre teinté, une seule c
 ## Fonctionnalités
 
 - **Tableau de bord** : Sankey du mois avec infobulles (total, part du revenu, nombre de transactions, top 3 des dépenses, budget dépassé).
+- **Transactions récurrentes** : salaire, loyer, abonnements… Astra crée chaque transaction à la bonne date (même si l'appli était fermée : elle rattrape les échéances manquées, sans doublon). Un loyer du 31 tombe le dernier jour des mois plus courts. Pause, reprise, date de fin, suppression avec ou sans les transactions déjà créées.
+- **Comparaison avec le mois précédent** : revenus, dépenses et épargne à la même date du mois dernier, avec les écarts par catégorie (▲ rouge pour une hausse de dépense, vert pour une baisse).
+- **Prévision de fin de mois** : dépenses déjà faites + dépenses saisies à venir + charges récurrentes restantes + estimation des dépenses courantes (moyenne par jour, lissée avec le mois précédent en début de mois). Si ton salaire n'est pas encore arrivé, l'épargne suppose celui du mois dernier.
 - **Transactions** : date, montant, catégorie, description — ajout, modification, suppression.
 - **Catégories & budgets** : 🏠 Logement, 🚗 Transport, 🎮 Loisirs, 🍔 Restaurants, 🛒 Courses, 💻 Informatique, plus les tiennes. Plafond mensuel facultatif par catégorie.
 - **Statistiques** : dépenses par mois, par année, catégories les plus coûteuses, évolution du patrimoine, revenus.

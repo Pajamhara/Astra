@@ -1,5 +1,6 @@
 // Base SQLite : transactions, catégories, budgets, objectifs
 const Database = require("better-sqlite3");
+const rec = require("./recurring");
 
 let db = null;
 
@@ -68,6 +69,25 @@ function migrate() {
     for (const [name, , color] of DEFAULT_CATEGORIES) if (OLD[name]) upd.run(color, name, OLD[name]);
     db.pragma("user_version = 2");
   }
+  if (version < 3) {
+    db.exec(`
+      CREATE TABLE recurrences (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        type           TEXT NOT NULL CHECK (type IN ('income','expense')),
+        amount         REAL NOT NULL CHECK (amount > 0),
+        category_id    INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+        description    TEXT NOT NULL DEFAULT '',
+        frequency      TEXT NOT NULL CHECK (frequency IN ('weekly','monthly','quarterly','yearly')),
+        start_date     TEXT NOT NULL,
+        end_date       TEXT,
+        active         INTEGER NOT NULL DEFAULT 1,
+        last_generated TEXT                              -- dernière occurrence déjà créée (évite de recréer une occurrence supprimée)
+      );
+      ALTER TABLE transactions ADD COLUMN recurrence_id INTEGER REFERENCES recurrences(id) ON DELETE SET NULL;
+      CREATE UNIQUE INDEX idx_tx_recurrence ON transactions(recurrence_id, date) WHERE recurrence_id IS NOT NULL;
+    `);
+    db.pragma("user_version = 3");
+  }
 }
 
 /* ---------- Validation ---------- */
@@ -84,10 +104,42 @@ function cleanTx(tx) {
   return { date: tx.date, amount, type, category_id, description: String(tx.description || "").trim().slice(0, 200) };
 }
 
+const shiftMonth = (ym, n) => rec.addMonths(`${ym}-01`, n).slice(0, 7);
+
+function cleanRule(d) {
+  const amount = Math.round(Number(d.amount) * 100) / 100;
+  if (!(amount > 0)) throw new Error("Le montant doit être supérieur à 0.");
+  if (!isDate(d.start_date)) throw new Error("La date de début est obligatoire.");
+  if (!Object.prototype.hasOwnProperty.call(rec.FREQUENCIES, d.frequency)) throw new Error("Fréquence invalide.");
+  if (d.end_date && (!isDate(d.end_date) || d.end_date < d.start_date)) throw new Error("La date de fin doit suivre la date de début.");
+  const type = d.type === "income" ? "income" : "expense";
+  return {
+    type, amount, frequency: d.frequency, start_date: d.start_date, end_date: d.end_date || null,
+    category_id: type === "expense" && d.category_id ? Number(d.category_id) : null,
+    description: String(d.description || "").trim().slice(0, 200),
+  };
+}
+
+// Crée les occurrences échues d'une règle (jusqu'à aujourd'hui) et mémorise la dernière
+function generateFor(id, today) {
+  const r = db.prepare("SELECT * FROM recurrences WHERE id = ?").get(id);
+  if (!r) return 0;
+  const dates = rec.occurrences(r, { after: r.last_generated, upTo: today });
+  if (!dates.length) return 0;
+  const ins = db.prepare(
+    `INSERT OR IGNORE INTO transactions (date, amount, type, category_id, description, recurrence_id)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  );
+  let n = 0;
+  for (const d of dates) n += ins.run(d, r.amount, r.type, r.category_id, r.description, r.id).changes;
+  db.prepare("UPDATE recurrences SET last_generated = ? WHERE id = ?").run(dates[dates.length - 1], id);
+  return n;
+}
+
 /* ---------- API ---------- */
 
 const TX_SELECT = `
-  SELECT t.id, t.date, t.amount, t.type, t.category_id, t.description,
+  SELECT t.id, t.date, t.amount, t.type, t.category_id, t.description, t.recurrence_id,
          c.name AS category_name, c.emoji AS category_emoji, c.color AS category_color
   FROM transactions t LEFT JOIN categories c ON c.id = t.category_id`;
 
@@ -166,6 +218,145 @@ const api = {
          ORDER BY t.date DESC, t.id DESC LIMIT 200`
       )
       .all(type === "income" || type === "expense" ? { like, type } : { like });
+  },
+
+  /* ----- Transactions récurrentes ----- */
+  listRecurrences: () => {
+    const today = rec.localDate();
+    return db
+      .prepare(
+        `SELECT r.*, c.name AS category_name, c.emoji AS category_emoji, c.color AS category_color,
+                (SELECT COUNT(*) FROM transactions t WHERE t.recurrence_id = r.id) AS generated_count
+         FROM recurrences r LEFT JOIN categories c ON c.id = r.category_id
+         ORDER BY r.active DESC, r.description COLLATE NOCASE`
+      )
+      .all()
+      .map((r) => ({ ...r, active: !!r.active, next_date: r.active ? rec.nextOccurrence(r, today) : null }));
+  },
+
+  // backfill (par défaut) : crée aussi les occurrences passées depuis la date de départ
+  addRecurrence: (data, todayArg) =>
+    db.transaction(() => {
+      const c = cleanRule(data);
+      const today = isDate(todayArg) ? todayArg : rec.localDate();
+      let last = null;
+      if (data.backfill === false) { // on ne crée que les occurrences d'aujourd'hui et à venir
+        const past = rec.occurrences(c, { upTo: rec.addDays(today, -1) });
+        last = past.length ? past[past.length - 1] : null;
+      }
+      const id = db
+        .prepare(
+          `INSERT INTO recurrences (type, amount, category_id, description, frequency, start_date, end_date, last_generated)
+           VALUES (@type, @amount, @category_id, @description, @frequency, @start_date, @end_date, @last)`
+        )
+        .run({ ...c, last }).lastInsertRowid;
+      generateFor(id, today);
+      return id;
+    })(),
+
+  updateRecurrence: (id, data) => {
+    const c = cleanRule(data);
+    return db
+      .prepare(
+        `UPDATE recurrences SET type=@type, amount=@amount, category_id=@category_id, description=@description,
+           frequency=@frequency, start_date=@start_date, end_date=@end_date WHERE id=@id`
+      )
+      .run({ ...c, id }).changes;
+  },
+
+  setRecurrenceActive: (id, active) => db.prepare("UPDATE recurrences SET active = ? WHERE id = ?").run(active ? 1 : 0, id).changes,
+
+  // remove_generated : supprime aussi les transactions déjà créées par cette règle
+  deleteRecurrence: ({ id, remove_generated }) =>
+    db.transaction(() => {
+      if (remove_generated) db.prepare("DELETE FROM transactions WHERE recurrence_id = ?").run(id);
+      return db.prepare("DELETE FROM recurrences WHERE id = ?").run(id).changes;
+    })(),
+
+  // Crée les occurrences échues de toutes les règles actives (appelé au démarrage puis régulièrement)
+  runRecurrences: (today) => {
+    const t = today || rec.localDate();
+    let n = 0;
+    for (const r of db.prepare("SELECT id FROM recurrences WHERE active = 1").all()) n += generateFor(r.id, t);
+    return { generated: n };
+  },
+
+  /* ----- Comparaison avec le mois précédent et prévision de fin de mois ----- */
+  monthReport: (month, todayArg) => {
+    if (!isMonth(month)) throw new Error("Mois invalide.");
+    const today = isDate(todayArg) ? todayArg : rec.localDate();
+    const isCurrent = today.slice(0, 7) === month;
+    const prevMonth = shiftMonth(month, -1);
+    const day = isCurrent ? Number(today.slice(8)) : rec.daysInMonth(month);
+
+    const totals = (m, upToDay) => {
+      const lim = `${m}-${String(upToDay).padStart(2, "0")}`;
+      const r = db
+        .prepare(
+          `SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount END),0) AS income,
+                  COALESCE(SUM(CASE WHEN type='expense' THEN amount END),0) AS expenses,
+                  COALESCE(SUM(CASE WHEN type='expense' AND recurrence_id IS NULL THEN amount END),0) AS variable
+           FROM transactions WHERE substr(date,1,7) = ? AND date <= ?`
+        )
+        .get(m, lim);
+      return { ...r, savings: r.income - r.expenses };
+    };
+    const current = totals(month, 31);
+    const previousFull = totals(prevMonth, 31);
+    // Mois en cours : on compare à la même date du mois précédent (sinon on compare des mois entiers)
+    const previousSame = isCurrent ? totals(prevMonth, Math.min(day, rec.daysInMonth(prevMonth))) : previousFull;
+    const currentToDate = isCurrent ? totals(month, day) : current;
+
+    const byCat = (m, upTo) =>
+      db
+        .prepare(
+          `SELECT t.category_id AS id, COALESCE(c.name,'Sans catégorie') AS name, COALESCE(c.emoji,'📦') AS emoji,
+                  COALESCE(c.color,'#8895a5') AS color, SUM(t.amount) AS total
+           FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
+           WHERE t.type='expense' AND substr(t.date,1,7) = ? AND t.date <= ? GROUP BY t.category_id`
+        )
+        .all(m, `${m}-${String(upTo).padStart(2, "0")}`);
+    const curCats = byCat(month, isCurrent ? day : 31), prevCats = byCat(prevMonth, isCurrent ? Math.min(day, rec.daysInMonth(prevMonth)) : 31);
+    const map = new Map();
+    for (const c of curCats) map.set(c.id ?? 0, { ...c, current: c.total, previous: 0 });
+    for (const c of prevCats) map.set(c.id ?? 0, { ...(map.get(c.id ?? 0) || { id: c.id, name: c.name, emoji: c.emoji, color: c.color, current: 0 }), previous: c.total });
+    const categories = [...map.values()].map(({ total, ...c }) => ({ ...c, delta: c.current - c.previous })).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+    const hasPrevious = previousFull.income > 0 || previousFull.expenses > 0;
+    const out = { month, prevMonth, isCurrent, day, hasPrevious, current: currentToDate, previous: previousSame, categories, forecast: null };
+
+    if (isCurrent) {
+      const dim = rec.daysInMonth(month), remaining = dim - day, end = rec.lastDayOf(month);
+      const planned = db
+        .prepare(
+          `SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount END),0) AS income, COALESCE(SUM(CASE WHEN type='expense' THEN amount END),0) AS expenses
+           FROM transactions WHERE substr(date,1,7) = ? AND date > ?`
+        )
+        .get(month, today);
+      let recInc = 0, recExp = 0;
+      for (const r of db.prepare("SELECT * FROM recurrences WHERE active = 1").all()) {
+        // occurrences à venir ce mois-ci qui n'ont pas encore été créées
+        const dates = rec.occurrences(r, { after: r.last_generated && r.last_generated > today ? r.last_generated : today, upTo: end });
+        if (r.type === "income") recInc += r.amount * dates.length; else recExp += r.amount * dates.length;
+      }
+      // Dépenses courantes : moyenne par jour, lissée avec le mois précédent en tout début de mois
+      const curAvg = currentToDate.variable / Math.max(1, day);
+      const prevAvg = previousFull.variable / rec.daysInMonth(prevMonth);
+      const w = Math.min(1, day / 7);
+      const avg = hasPrevious ? w * curAvg + (1 - w) * prevAvg : curAvg;
+      const projectedVariable = avg * remaining;
+      const incomeSoFar = currentToDate.income + planned.income + recInc;
+      const incomeAssumed = incomeSoFar === 0 && previousFull.income > 0;
+      const projectedIncome = incomeAssumed ? previousFull.income : incomeSoFar;
+      const projectedExpenses = currentToDate.expenses + planned.expenses + recExp + projectedVariable;
+      out.forecast = {
+        daysInMonth: dim, day, remaining,
+        spentSoFar: currentToDate.expenses, plannedManual: planned.expenses, recurringRemaining: recExp, projectedVariable,
+        dailyAverage: avg, projectedExpenses, projectedIncome, incomeAssumed, projectedSavings: projectedIncome - projectedExpenses,
+        reliable: day >= 7,
+      };
+    }
+    return out;
   },
 
   /* Données du Sankey pour un mois */

@@ -3,6 +3,7 @@
   const NAV = [
     ["dashboard", "🏠", "Tableau de bord"],
     ["transactions", "🧾", "Transactions"],
+    ["recurring", "🔁", "Récurrences"],
     ["stats", "📊", "Statistiques"],
     ["goals", "🎯", "Objectifs"],
     ["search", "🔍", "Recherche"],

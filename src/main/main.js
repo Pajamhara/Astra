@@ -212,6 +212,8 @@ function createTray() {
 app.whenReady().then(() => {
   config.init(app.getPath("userData"));
   db.init(dbFile());
+  db.api.runRecurrences(); // transactions récurrentes échues
+  setInterval(() => db.api.runRecurrences(), 60 * 60 * 1000);
   Menu.setApplicationMenu(null);
   createWindow();
   createTray();

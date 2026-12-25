@@ -204,3 +204,16 @@ td.actions { text-align: right; white-space: nowrap; width: 90px; }
 .update-card .note { color: var(--muted); margin: 18px 0 0; }
 .update-card .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 @media (prefers-reduced-motion: reduce) { .update-card { animation: none; } }
+
+/* ---------- Astra : comparaison et prévision ---------- */
+.delta { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
+.delta.good { color: var(--success); }
+.delta.bad { color: var(--danger); }
+.delta.flat { color: var(--muted); }
+.pay-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.pay-row:last-of-type { border-bottom: 0; }
+.pay-row .num { font-variant-numeric: tabular-nums; }
+.hint { font-size: 12px; color: var(--muted); }
+.item-name small { display: block; color: var(--muted); font-size: 12px; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--surface-2); color: var(--muted); }
+.badge.good { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
